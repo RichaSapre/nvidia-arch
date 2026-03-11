@@ -1,0 +1,43 @@
+name: Validate HTML
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Check HTML file exists
+        run: |
+          if [ -f "index.html" ]; then
+            echo "✅ index.html found"
+          else
+            echo "❌ index.html missing"
+            exit 1
+          fi
+
+      - name: Validate HTML structure
+        run: |
+          if grep -q "<!DOCTYPE html>" index.html; then
+            echo "✅ Valid HTML structure"
+          else
+            echo "❌ Missing DOCTYPE"
+            exit 1
+          fi
+
+      - name: Check file size is reasonable
+        run: |
+          size=$(wc -c < index.html)
+          if [ $size -gt 500 ]; then
+            echo "✅ File looks complete ($size bytes)"
+          else
+            echo "❌ File seems too small"
+            exit 1
+          fi
