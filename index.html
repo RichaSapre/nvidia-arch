@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The AI Infrastructure Stack</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --nvidia: #5a8a00;
+  --nvidia-light: #76b900;
+  --nvidia-pale: #f0f7e0;
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface2: #f9f8f5;
+  --border: #e2e0d8;
+  --border-dark: #ccc9be;
+  --text: #1a1a18;
+  --muted: #888880;
+  --muted-light: #b5b3aa;
+  --google: #4285f4;
+  --meta: #0082fb;
+  --amazon: #d97706;
+  --microsoft: #0078d4;
+  --apple: #6b7280;
+
+  --layer1: #d97706;
+  --layer2: #dc2626;
+  --layer3: #d97706;
+  --layer4: #16a34a;
+  --layer5: #2563eb;
+  --layer6: #7c3aed;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', sans-serif;
+  min-height: 100vh;
+}
+
+/* Subtle paper texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f5f4f0'/%3E%3Ccircle cx='1' cy='1' r='0.5' fill='%23e8e6df' opacity='0.5'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+header {
+  position: relative;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 44px 32px 32px;
+  text-align: center;
+}
+
+.eyebrow {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--nvidia);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.eyebrow::before, .eyebrow::after {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: var(--nvidia-light);
+  opacity: 0.5;
+}
+
+.main-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(26px, 4vw, 52px);
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+
+.main-title span {
+  color: var(--nvidia);
+}
+
+.tagline {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 300;
+  letter-spacing: 0.5px;
+}
+
+/* Container */
+.container {
+  position: relative;
+  z-index: 10;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 36px 24px 60px;
+}
+
+/* Company selector */
+.company-bar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 14px 16px;
+}
+
+.bar-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted-light);
+  font-family: 'Syne', sans-serif;
+  display: flex;
+  align-items: center;
+  margin-right: 4px;
+}
+
+.company-btn {
+  padding: 6px 16px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: 'Syne', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: all 0.18s;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.company-btn:hover {
+  border-color: var(--company-color);
+  color: var(--company-color);
+  background: white;
+}
+
+.company-btn.active {
+  background: var(--company-color);
+  border-color: var(--company-color);
+  color: white;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--company-color) 30%, transparent);
+}
+
+/* Stack */
+.stack-wrapper {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 0 16px;
+  align-items: stretch;
+}
+
+/* Vertical label */
+.stack-axis {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  position: relative;
+}
+
+.axis-line {
+  width: 2px;
+  flex: 1;
+  background: linear-gradient(to bottom, #e2e0d8, var(--nvidia-light), #e2e0d8);
+  border-radius: 2px;
+}
+
+.axis-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  font-family: 'Syne', sans-serif;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted-light);
+  white-space: nowrap;
+  padding: 8px 0;
+}
+
+/* Layers */
+.stack-layers { display: flex; flex-direction: column; gap: 4px; }
+
+.layer {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.layer::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--layer-color);
+  opacity: 0.3;
+  transition: opacity 0.2s, width 0.2s;
+}
+
+.layer:hover, .layer.active {
+  border-color: var(--layer-color);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--layer-color) 12%, transparent);
+  background: color-mix(in srgb, var(--layer-color) 3%, white);
+}
+
+.layer:hover::after, .layer.active::after {
+  opacity: 1;
+  width: 5px;
+}
+
+.layer-inner {
+  display: grid;
+  grid-template-columns: 180px 1fr 130px;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px 16px 20px;
+}
+
+.layer-label {}
+
+.layer-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--layer-color);
+  text-transform: uppercase;
+  margin-bottom: 3px;
+  opacity: 0.7;
+}
+
+.layer-name {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(12px, 1.4vw, 15px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.layer-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-weight: 300;
+}
+
+.layer-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tech-tag {
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface2);
+  font-family: 'IBM Plex Sans', sans-serif;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.tech-tag.nvidia-tag {
+  border-color: var(--nvidia-light);
+  color: var(--nvidia);
+  background: var(--nvidia-pale);
+  font-weight: 500;
+}
+
+.tech-tag.highlight {
+  border-color: var(--company-color);
+  color: white;
+  background: var(--company-color);
+  font-weight: 500;
+}
+
+.layer-stat {
+  text-align: right;
+}
+
+.stat-value {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(14px, 1.6vw, 18px);
+  font-weight: 800;
+  color: var(--layer-color);
+  letter-spacing: -0.5px;
+}
+
+.stat-label {
+  font-size: 9px;
+  color: var(--muted-light);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 2px;
+  font-family: 'Syne', sans-serif;
+}
+
+/* Nvidia Foundation */
+.nvidia-bridge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0 6px;
+  gap: 12px;
+  color: var(--muted-light);
+  font-size: 9px;
+  font-family: 'Syne', sans-serif;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.bridge-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--nvidia-light), transparent);
+}
+
+.nvidia-foundation {
+  border: 2px solid var(--nvidia-light);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #f8fdf0 0%, #edf7d0 50%, #f4fbe8 100%);
+  padding: 24px 24px 20px;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.nvidia-foundation::before {
+  content: 'NVIDIA';
+  position: absolute;
+  right: -20px;
+  bottom: -15px;
+  font-family: 'Syne', sans-serif;
+  font-size: 80px;
+  font-weight: 800;
+  color: rgba(118,185,0,0.06);
+  letter-spacing: 4px;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.nvidia-foundation:hover {
+  box-shadow: 0 8px 32px rgba(118,185,0,0.2);
+  border-color: var(--nvidia);
+}
+
+.foundation-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  gap: 20px;
+}
+
+.nvidia-wordmark {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(20px, 3vw, 32px);
+  font-weight: 800;
+  color: var(--nvidia);
+  letter-spacing: 2px;
+}
+
+.nvidia-descriptor {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-weight: 300;
+  max-width: 400px;
+  line-height: 1.5;
+}
+
+.moat-badge {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: var(--nvidia);
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.chip-card {
+  background: white;
+  border: 1px solid color-mix(in srgb, var(--nvidia-light) 40%, transparent);
+  border-radius: 4px;
+  padding: 12px 14px;
+  transition: all 0.2s;
+}
+
+.chip-card:hover {
+  border-color: var(--nvidia-light);
+  box-shadow: 0 2px 12px rgba(118,185,0,0.1);
+}
+
+.chip-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nvidia);
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+}
+
+.chip-detail {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+/* Info panel */
+.info-panel {
+  margin-top: 20px;
+  min-height: 100px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 22px 26px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s;
+}
+
+.info-panel::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--panel-color, var(--nvidia-light));
+  transition: background 0.25s;
+}
+
+.info-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--panel-color, var(--nvidia));
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+  transition: color 0.25s;
+}
+
+.info-body {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #555;
+  font-weight: 300;
+}
+
+.default-hint {
+  color: var(--muted-light);
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 16px;
+  font-family: 'Syne', sans-serif;
+}
+
+/* Fade-in animation */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.layer { animation: fadeUp 0.4s ease both; }
+.layer:nth-child(1) { animation-delay: 0.05s; }
+.layer:nth-child(2) { animation-delay: 0.1s; }
+.layer:nth-child(3) { animation-delay: 0.15s; }
+.layer:nth-child(4) { animation-delay: 0.2s; }
+.layer:nth-child(5) { animation-delay: 0.25s; }
+.layer:nth-child(6) { animation-delay: 0.3s; }
+.nvidia-foundation { animation: fadeUp 0.5s ease 0.35s both; }
+
+@media (max-width: 640px) {
+  .layer-inner { grid-template-columns: 1fr; gap: 10px; }
+  .layer-stat { text-align: left; }
+  .stack-wrapper { grid-template-columns: 1fr; }
+  .stack-axis { display: none; }
+  .foundation-top { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">AI Infrastructure Deep Dive</div>
+  <div class="main-title">The Pickaxe in the<br><span>Gold Rush</span></div>
+  <div class="tagline">How $650B flows through the AI infrastructure stack — and where Nvidia fits in</div>
+</header>
+
+<div class="container">
+
+  <!-- Company Filter -->
+  <div class="company-bar">
+    <span class="bar-label">Filter by company →</span>
+    <button class="company-btn active" style="--company-color:#888880" data-company="all">All</button>
+    <button class="company-btn" style="--company-color:#4285f4" data-company="google">Google</button>
+    <button class="company-btn" style="--company-color:#0082fb" data-company="meta">Meta</button>
+    <button class="company-btn" style="--company-color:#d97706" data-company="amazon">Amazon</button>
+    <button class="company-btn" style="--company-color:#0078d4" data-company="microsoft">Microsoft</button>
+    <button class="company-btn" style="--company-color:#6b7280" data-company="apple">Apple</button>
+  </div>
+
+  <div class="stack-wrapper">
+
+    <!-- Axis -->
+    <div class="stack-axis">
+      <div class="axis-line"></div>
+      <div class="axis-label">Abstraction Level</div>
+      <div class="axis-line"></div>
+    </div>
+
+    <!-- Layers -->
+    <div class="stack-layers">
+
+      <div class="layer" style="--layer-color:#7c3aed" data-layer="apps">
+        <div class="layer-inner">
+          <div class="layer-label">
+            <div class="layer-num">Layer 06 · Top</div>
+            <div class="layer-name">AI Applications</div>
+            <div class="layer-sub">What users actually see</div>
+          </div>
+          <div class="layer-tech">
+            <span class="tech-tag" data-co="google">Gemini</span>
+            <span class="tech-tag" data-co="meta">Llama / Meta AI</span>
+            <span class="tech-tag" data-co="amazon">Bedrock / Alexa AI</span>
+            <span class="tech-tag" data-co="microsoft">Copilot</span>
+            <span class="tech-tag" data-co="apple">Apple Intelligence</span>
+          </div>
+          <div class="layer-stat">
+            <div class="stat-value">Revenue</div>
+            <div class="stat-label">The money layer</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="--layer-color:#2563eb" data-layer="mlops">
+        <div class="layer-inner">
+          <div class="layer-label">
+            <div class="layer-num">Layer 05</div>
+            <div class="layer-name">MLOps & Talent</div>
+            <div class="layer-sub">Training, deployment, monitoring</div>
+          </div>
+          <div class="layer-tech">
+            <span class="tech-tag nvidia-tag">CUDA Ecosystem</span>
+            <span class="tech-tag" data-co="google">TensorFlow / JAX</span>
+            <span class="tech-tag" data-co="meta">PyTorch</span>
+            <span class="tech-tag" data-co="amazon">SageMaker</span>
+            <span class="tech-tag" data-co="microsoft">Azure ML</span>
+            <span class="tech-tag">Kubernetes</span>
+          </div>
+          <div class="layer-stat">
+            <div class="stat-value">$500K+</div>
+            <div class="stat-label">Per ML engineer</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="--layer-color:#16a34a" data-layer="storage">
+        <div class="layer-inner">
+          <div class="layer-label">
+            <div class="layer-num">Layer 04</div>
+            <div class="layer-name">Storage</div>
+            <div class="layer-sub">Petabyte-scale training data</div>
+          </div>
+          <div class="layer-tech">
+            <span class="tech-tag" data-co="google">GCS</span>
+            <span class="tech-tag" data-co="amazon">AWS S3</span>
+            <span class="tech-tag" data-co="microsoft">Azure Blob</span>
+            <span class="tech-tag" data-co="meta">Warm / Cold Tiers</span>
+            <span class="tech-tag">Distributed FS</span>
+            <span class="tech-tag">Object Storage</span>
+          </div>
+          <div class="layer-stat">
+            <div class="stat-value">Petabytes</div>
+            <div class="stat-label">Of training data</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="--layer-color:#d97706" data-layer="network">
+        <div class="layer-inner">
+          <div class="layer-label">
+            <div class="layer-num">Layer 03</div>
+            <div class="layer-name">Networking</div>
+            <div class="layer-sub">GPU-to-GPU communication</div>
+          </div>
+          <div class="layer-tech">
+            <span class="tech-tag nvidia-tag">NVLink / NVSwitch</span>
+            <span class="tech-tag nvidia-tag">InfiniBand</span>
+            <span class="tech-tag" data-co="google">Private Undersea Cables</span>
+            <span class="tech-tag" data-co="meta">Private Fiber</span>
+            <span class="tech-tag">Tb/s Interconnects</span>
+          </div>
+          <div class="layer-stat">
+            <div class="stat-value">900 GB/s</div>
+            <div class="stat-label">NVLink speed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="--layer-color:#dc2626" data-layer="dc">
+        <div class="layer-inner">
+          <div class="layer-label">
+            <div class="layer-num">Layer 02</div>
+            <div class="layer-name">Data Centers</div>
+            <div class="layer-sub">Physical infrastructure & power</div>
+          </div>
+          <div class="layer-tech">
+            <span class="tech-tag" data-co="google">30+ Global Regions</span>
+            <span class="tech-tag" data-co="amazon">AWS Zones</span>
+            <span class="tech-tag" data-co="microsoft">Azure Global</span>
+            <span class="tech-tag" data-co="meta">Hyperscale DCs</span>
+            <span class="tech-tag">Nuclear Energy Deals</span>
+            <span class="tech-tag">Liquid Cooling</span>
+          </div>
+          <div class="layer-stat">
+            <div class="stat-value">$650B</div>
+            <div class="stat-label">2026 combined capex</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer" style="--layer-color:#d97706" data-layer="silicon">
+        <div class="layer-inner">
+          <div class="layer-label">
+            <div class="layer-num">Layer 01 · Base</div>
+            <div class="layer-name">Custom Silicon</div>
+            <div class="layer-sub">In-house chips — maturing fast</div>
+          </div>
+          <div class="layer-tech">
+            <span class="tech-tag" data-co="google">TPU v5 · Inference leader</span>
+            <span class="tech-tag" data-co="amazon">Trainium 2</span>
+            <span class="tech-tag" data-co="meta">MTIA</span>
+            <span class="tech-tag" data-co="microsoft">Maia 100</span>
+            <span class="tech-tag" data-co="apple">Neural Engine</span>
+          </div>
+          <div class="layer-stat">
+            <div class="stat-value">$30–40K</div>
+            <div class="stat-label">Per Nvidia GPU</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bridge -->
+  <div class="nvidia-bridge">
+    <div class="bridge-line"></div>
+    every layer currently intersects with
+    <div class="bridge-line"></div>
+  </div>
+
+  <!-- Nvidia Foundation -->
+  <div class="nvidia-foundation" id="nvidia-block">
+    <div class="foundation-top">
+      <div>
+        <div class="nvidia-wordmark">NVIDIA</div>
+        <div class="nvidia-descriptor">The platform the AI industry runs on. Not just chips — a 15-year software ecosystem that makes switching costly and gradual, not impossible.</div>
+      </div>
+      <div class="moat-badge">The Platform Moat</div>
+    </div>
+    <div class="chip-grid">
+      <div class="chip-card">
+        <div class="chip-name">H100 / H200</div>
+        <div class="chip-detail">Current gold standard. 80GB HBM3 memory. Powers most frontier model training today.</div>
+      </div>
+      <div class="chip-card">
+        <div class="chip-name">Blackwell B200</div>
+        <div class="chip-detail">Next-gen architecture. 2.5× faster than H100. Every major lab is racing to get allocations.</div>
+      </div>
+      <div class="chip-card">
+        <div class="chip-name">CUDA Platform</div>
+        <div class="chip-detail">15-year head start. PyTorch, TensorFlow, every major ML library is optimised for it.</div>
+      </div>
+      <div class="chip-card">
+        <div class="chip-name">NVLink / NVSwitch</div>
+        <div class="chip-detail">Lets thousands of GPUs act as one fabric. The interconnect advantage no competitor has fully matched.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Panel -->
+  <div class="info-panel" id="info-panel">
+    <div class="default-hint">↑ &nbsp; Click any layer or the Nvidia block to explore &nbsp; ↑</div>
+  </div>
+
+</div>
+
+<script>
+const layerInfo = {
+  apps: {
+    title: "AI Applications — The Only Revenue-Generating Layer",
+    color: "#7c3aed",
+    body: "Gemini, Copilot, Meta AI, Apple Intelligence — this is the layer users interact with. It's also the thinnest slice of the investment. All five layers below exist purely to make these applications faster, smarter, and more reliable. Ironically, the layer that makes the money is the last one built."
+  },
+  mlops: {
+    title: "MLOps & Talent — The Operational Backbone",
+    color: "#2563eb",
+    body: "Training a model isn't a one-time event. You need infrastructure to manage thousands of training runs, monitor performance, deploy updates, and roll back failures — all at scale. The critical detail here: the entire software ecosystem — PyTorch, TensorFlow, CUDA libraries — was built and optimised around Nvidia hardware over 15 years. That's not a hardware dependency, it's a software one. And those are harder to replace."
+  },
+  storage: {
+    title: "Storage — Feeding GPUs Without a Single Bottleneck",
+    color: "#16a34a",
+    body: "Training data is measured in petabytes. The challenge isn't just storing it — it's delivering it fast enough that GPUs never sit idle waiting for the next batch. A single storage bottleneck can waste millions in compute time per day. Companies build entirely custom distributed file systems just to solve this problem at scale."
+  },
+  network: {
+    title: "Networking — The Most Underrated Layer",
+    color: "#d97706",
+    body: "When 10,000 GPUs train a model together, they communicate billions of times per second. Nvidia's NVLink interconnect achieves 900 GB/s between chips — far beyond traditional networking. Google and Meta have laid private undersea fiber cables to connect data centers globally. The insight: slow networking doesn't just slow training — it makes the expensive GPU investment less efficient."
+  },
+  dc: {
+    title: "Data Centers — City-Scale Physical Infrastructure",
+    color: "#dc2626",
+    body: "A large AI data center consumes 100–500 megawatts — equivalent to a small city's power grid. The $650B in combined capex you keep seeing is mostly this: land, buildings, industrial cooling systems, and 20-year power agreements. Amazon, Microsoft and Google are signing nuclear energy deals not for PR, but because conventional grid power literally can't scale fast enough."
+  },
+  silicon: {
+    title: "Custom Silicon — A Serious Long-Term Bet",
+    color: "#d97706",
+    body: "Every major company is actively investing in custom chips to reduce Nvidia dependency — and it's working, gradually. Google's TPUs are genuinely competitive for inference workloads at scale. Amazon's Trainium 2 is gaining real traction for training. Meta's MTIA and Microsoft's Maia are maturing fast. These aren't failed experiments — they're multi-billion dollar infrastructure bets that will meaningfully shift the balance over the next 3–5 years. The transition is real. It just takes years, not quarters."
+  },
+  nvidia: {
+    title: "Nvidia — A Platform, Not Just a Chip Company",
+    color: "#5a8a00",
+    body: "What makes Nvidia's position durable isn't the hardware specs alone — it's CUDA. The entire AI software ecosystem has been built and optimised on CUDA over 15 years. Switching to a different chip isn't a hardware procurement decision, it's potentially years of re-engineering your software stack. That said, the industry IS diversifying — Google's TPUs prove competitive alternatives can be built. Nvidia's lead is real but not permanent, which is exactly why every major company is investing in alternatives while simultaneously buying more H100s."
+  }
+};
+
+const companyColors = {
+  google: '#4285f4', meta: '#0082fb',
+  amazon: '#d97706', microsoft: '#0078d4',
+  apple: '#6b7280', all: '#888880'
+};
+
+let activeCompany = 'all';
+
+document.querySelectorAll('.company-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.company-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeCompany = btn.dataset.company;
+    highlightCompany(activeCompany);
+  });
+});
+
+function highlightCompany(company) {
+  document.querySelectorAll('.tech-tag').forEach(tag => {
+    if (company === 'all') {
+      tag.classList.remove('highlight');
+      tag.style.removeProperty('--company-color');
+    } else {
+      if (tag.dataset.co === company) {
+        tag.classList.add('highlight');
+        tag.style.setProperty('--company-color', companyColors[company]);
+      } else if (!tag.classList.contains('nvidia-tag')) {
+        tag.classList.remove('highlight');
+      }
+    }
+  });
+}
+
+document.querySelectorAll('.layer').forEach(layer => {
+  layer.addEventListener('click', () => {
+    document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+    layer.classList.add('active');
+    const info = layerInfo[layer.dataset.layer];
+    if (info) showInfo(info);
+  });
+});
+
+document.getElementById('nvidia-block').addEventListener('click', () => {
+  showInfo(layerInfo.nvidia);
+});
+
+function showInfo(info) {
+  const panel = document.getElementById('info-panel');
+  panel.style.setProperty('--panel-color', info.color);
+  panel.style.borderColor = info.color + '55';
+  panel.innerHTML = `
+    <div class="info-title">${info.title}</div>
+    <div class="info-body">${info.body}</div>
+  `;
+}
+</script>
+</body>
+</html>
